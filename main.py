@@ -165,7 +165,13 @@ def lancer_extraction():
             page.fill('input[name="user"]', CAS_USER)
             page.fill('input[name="password"]', CAS_PASS)
             page.click('input[type="submit"], button[type="submit"]')
-            page.wait_for_load_state("networkidle")
+
+            try:
+                page.wait_for_url("**/direct/**", timeout=20000)
+            except Exception:
+                # Si on est toujours sur le CAS, on capture une image pour voir pourquoi
+                page.screenshot(path="/repos/persos/ADE_Parser_Lyon2/erreur_cas.png")
+                raise Exception(f"Bloqué sur le CAS (URL actuelle : {page.url}). Voir erreur_cas.png")
 
             if "cas" in page.url.lower() or "login" in page.url.lower():
                 message_cas = page.locator("body").inner_text().strip()
