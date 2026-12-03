@@ -201,13 +201,37 @@ def lancer_extraction():
         # Le bouton avec la classe .x-btn-pressed correspond à la semaine active dans la barre du bas
         bouton_suivant = page.locator("button.x-btn-text", has_text=">")
         for i in range(1, NB_SEMAINES_A_EXTRAIRE):
-            if bouton_suivant.count() > 0:
-                print(f"Passage à la semaine +{i}...")
-                bouton_suivant.first.click()
-                page.wait_for_timeout(7500)
-                parser_semaine_html(page.content(), cal, evenements_vus)
-            else:
+            # Récupère la date actuellement affichée en haut du planning (ex: "30 novembre 2026")
+            date_avant = page.locator(".labelLegend").first.inner_text().strip()
+
+            # Cible la flèche ">" de la barre des semaines (le bouton frère suivant le conteneur des semaines)
+            bouton_suivant = page.locator("table.x-btn-pressed").last.locator(
+                "xpath=ancestor::div[1]/following-sibling::table[1]//button"
+            )
+
+            if bouton_suivant.count() == 0:
+                print("Bouton semaine suivante introuvable, arrêt.")
                 break
+
+            bouton_suivant.click()
+
+            # Attendre dynamiquement que l'en-tête de date change (jusqu'à 15 secondes)
+            changement_ok = False
+            for _ in range(30):
+                page.wait_for_timeout(500)
+                date_apres = page.locator(".labelLegend").first.inner_text().strip()
+                if date_apres and date_apres != date_avant:
+                    changement_ok = True
+                    break
+
+            if not changement_ok:
+                print(f"Attention : la semaine n'a pas changé après le clic (toujours {date_avant}).")
+                break
+
+            # Petite pause pour laisser GWT finir d'injecter les blocs de cours de la nouvelle semaine
+            page.wait_for_timeout(1500)
+            print(f"Extraction de la semaine : {date_apres}...")
+            parser_semaine_html(page.content(), cal, evenements_vus)
         browser.close()
 
     ics_bytes = cal.to_ical()
