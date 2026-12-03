@@ -199,39 +199,23 @@ def lancer_extraction():
 
         # Navigation vers les semaines suivantes en cliquant sur la flèche ">" ou les boutons de semaine
         # Le bouton avec la classe .x-btn-pressed correspond à la semaine active dans la barre du bas
-        bouton_suivant = page.locator("button.x-btn-text", has_text=">")
         for i in range(1, NB_SEMAINES_A_EXTRAIRE):
-            # Récupère la date actuellement affichée en haut du planning (ex: "30 novembre 2026")
-            date_avant = page.locator(".labelLegend").first.inner_text().strip()
-
-            # Cible la flèche ">" de la barre des semaines (le bouton frère suivant le conteneur des semaines)
-            bouton_suivant = page.locator("table.x-btn-pressed").last.locator(
-                "xpath=ancestor::div[1]/following-sibling::table[1]//button"
+            bouton_semaine_active = page.locator(
+                "#x-auto-35 table.x-btn-pressed"
+            )
+            bouton_suivant = bouton_semaine_active.locator(
+                "xpath=following-sibling::table[1]"
             )
 
-            if bouton_suivant.count() == 0:
-                print("Bouton semaine suivante introuvable, arrêt.")
+            if bouton_suivant.count() > 0:
+                nom_semaine = bouton_suivant.inner_text().strip()
+                print(f"Passage à la semaine du {nom_semaine}...")
+                bouton_suivant.click()
+                page.wait_for_timeout(7000)  # Laisse le temps à GWT de charger
+                parser_semaine_html(page.content(), cal, evenements_vus)
+            else:
                 break
 
-            bouton_suivant.click()
-
-            # Attendre dynamiquement que l'en-tête de date change (jusqu'à 15 secondes)
-            changement_ok = False
-            for _ in range(30):
-                page.wait_for_timeout(500)
-                date_apres = page.locator(".labelLegend").first.inner_text().strip()
-                if date_apres and date_apres != date_avant:
-                    changement_ok = True
-                    break
-
-            if not changement_ok:
-                print(f"Attention : la semaine n'a pas changé après le clic (toujours {date_avant}).")
-                break
-
-            # Petite pause pour laisser GWT finir d'injecter les blocs de cours de la nouvelle semaine
-            page.wait_for_timeout(1500)
-            print(f"Extraction de la semaine : {date_apres}...")
-            parser_semaine_html(page.content(), cal, evenements_vus)
         browser.close()
 
     ics_bytes = cal.to_ical()
