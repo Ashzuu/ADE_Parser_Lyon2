@@ -204,7 +204,7 @@ def lancer_extraction():
             if bouton_suivant.count() > 0:
                 print(f"Passage à la semaine +{i}...")
                 bouton_suivant.first.click()
-                page.wait_for_timeout(7000)
+                page.wait_for_timeout(4000)
                 parser_semaine_html(page.content(), cal, evenements_vus)
             else:
                 break
@@ -213,7 +213,7 @@ def lancer_extraction():
     ics_bytes = cal.to_ical()
     with open(OUTPUT_ICS, "wb") as f:
         f.write(ics_bytes)
-    print(f"Terminé ! {len(evenements_vus)} cours exportés dans {OUTPUT_ICS}.")
+    print(f"{datetime.now()} - Terminé ! {len(evenements_vus)} cours exportés dans {OUTPUT_ICS}.")
 
     envoyer_vers_radicale(ics_bytes)
 
@@ -242,7 +242,7 @@ def envoyer_vers_radicale(ics_bytes):
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
             print(
-                f"Calendrier envoyé vers Radicale avec succès (HTTP {resp.status})."
+                f"{datetime.now()} | Calendrier envoyé vers Radicale avec succès (HTTP {resp.status})."
             )
     except urllib.error.HTTPError as e:
         details = e.read().decode("utf-8", errors="replace")[:300]
