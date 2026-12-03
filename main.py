@@ -157,7 +157,7 @@ def lancer_extraction():
         )
         page = context.new_page()
 
-        print("Connexion à ADE via CAS...")
+        print(datetime.now(), " Connexion à ADE via CAS...")
         page.goto(URL_EDT)
 
         # Gestion de l'authentification CAS
@@ -181,9 +181,9 @@ def lancer_extraction():
 
         # Attente que GWT ait fini de dessiner le planning
         try:
-            page.wait_for_selector("#Planning .labelLegend", timeout=45000)
-            # Laisse 3 secondes supplémentaires pour le rendu des blocs de cours (.eventText)
-            page.wait_for_timeout(3000)
+            page.locator(".labelLegend").first.wait_for(state="visible", timeout=45000)
+            page.locator("#Planning .eventText").first.wait_for(state="attached", timeout=30000)
+            page.wait_for_timeout(1500)
         except Exception as e:
             page.screenshot(path="/repos/persos/ADE_Parser_Lyon2/erreur_planning.png", full_page=True)
             with open("/repos/persos/ADE_Parser_Lyon2/erreur_planning.html", "w", encoding="utf-8") as f:
@@ -199,23 +199,15 @@ def lancer_extraction():
 
         # Navigation vers les semaines suivantes en cliquant sur la flèche ">" ou les boutons de semaine
         # Le bouton avec la classe .x-btn-pressed correspond à la semaine active dans la barre du bas
+        bouton_suivant = page.locator("button.x-btn-text", has_text=">")
         for i in range(1, NB_SEMAINES_A_EXTRAIRE):
-            bouton_semaine_active = page.locator(
-                "#x-auto-35 table.x-btn-pressed"
-            )
-            bouton_suivant = bouton_semaine_active.locator(
-                "xpath=following-sibling::table[1]"
-            )
-
             if bouton_suivant.count() > 0:
-                nom_semaine = bouton_suivant.inner_text().strip()
-                print(f"Passage à la semaine du {nom_semaine}...")
-                bouton_suivant.click()
-                page.wait_for_timeout(7000)  # Laisse le temps à GWT de charger
+                print(f"Passage à la semaine +{i}...")
+                bouton_suivant.first.click()
+                page.wait_for_timeout(7000)
                 parser_semaine_html(page.content(), cal, evenements_vus)
             else:
                 break
-
         browser.close()
 
     ics_bytes = cal.to_ical()
