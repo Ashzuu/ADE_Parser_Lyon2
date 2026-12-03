@@ -204,7 +204,7 @@ def lancer_extraction():
             if bouton_suivant.count() > 0:
                 print(f"Passage à la semaine +{i}...")
                 bouton_suivant.first.click()
-                page.wait_for_timeout(4000)
+                page.wait_for_timeout(7500)
                 parser_semaine_html(page.content(), cal, evenements_vus)
             else:
                 break
