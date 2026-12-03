@@ -180,7 +180,15 @@ def lancer_extraction():
                 )
 
         # Attente que GWT ait fini de dessiner le planning
-        page.wait_for_selector("#Planning .eventText", timeout=20000)
+        try:
+            page.wait_for_selector("#Planning .labelLegend", timeout=45000)
+            # Laisse 3 secondes supplémentaires pour le rendu des blocs de cours (.eventText)
+            page.wait_for_timeout(3000)
+        except Exception as e:
+            page.screenshot(path="/repos/persos/ADE_Parser_Lyon2/erreur_planning.png", full_page=True)
+            with open("/repos/persos/ADE_Parser_Lyon2/erreur_planning.html", "w", encoding="utf-8") as f:
+                f.write(page.content())
+            raise RuntimeError(f"Grille ADE non chargée (URL : {page.url}). Voir erreur_planning.png") from e
         page.wait_for_timeout(
             1000
         )  # Petite pause de sécurité pour le rendu GWT
